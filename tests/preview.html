@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../css/app.css">
+<style>body{background:#0f4a3c;color:#fff;display:block;height:auto;overflow:auto}#g{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px}#g div{font:12px sans-serif;background:#165a49}#g svg{width:100%;display:block}</style>
+<div id="g"></div><script type="module">
+import {EXERCISES} from '../js/data.js';import {figureSvg,repLength} from '../js/figure.js';
+let h='';for(const [id,ex] of Object.entries(EXERCISES)){let t=0;const L=ex.beats;const at=[0.001];for(const b of L){t+=b.s;at.push(t-0.001)}
+const pick=[at[0],at[1]];if(ex.poses.length>2)pick.push(at[2]);if(ex.poses.length>3&&id!=='bike')pick.push(at[3]);
+for(const x of pick)h+=`<div>${figureSvg(ex,x)}${id} ${x.toFixed(1)}</div>`}
+document.getElementById('g').innerHTML=h;</script>
