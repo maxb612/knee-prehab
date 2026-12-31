@@ -392,6 +392,16 @@ document.addEventListener('visibilitychange', () => {
   const key = core.dayKey(new Date());
   if (!document.hidden && key !== shown) { shown = key; ui.full = false; ui.hello = true; if (!$('#player').open) render(); }
 });
+// Chrome's "Desktop site" option lays the page out about 980px wide and shrinks it to fit the phone.
+// Zooming by the same factor brings back the phone layout.
+function fitScreen() {
+  const factor = matchMedia('(pointer: coarse)').matches ? Math.max(innerWidth / screen.width, 1 / (window.visualViewport?.scale || 1)) : 1;
+  document.documentElement.style.zoom = factor > 1.2 ? factor : '';
+}
+addEventListener('resize', fitScreen);
+addEventListener('load', fitScreen);
+fitScreen();
+
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
 addEventListener('appinstalled', () => { installEvent = null; render(); });
 if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) navigator.serviceWorker.register('sw.js');
