@@ -1,6 +1,6 @@
 # Kneework
 
-A phone app that guides ACL exercises before and after surgery: animated exercises, timer and voice, morning and evening tracking, calendar, milestones.
+A phone app that guides ACL exercises before and after surgery: animated exercises, timer and voice, one session a day, calendar, milestones.
 
 - No account and no server. Everything is saved on the phone.
 - Works offline once opened. Install it from Chrome: menu, then Add to Home screen.

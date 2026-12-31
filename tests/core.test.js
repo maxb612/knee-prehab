@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as core from '../js/core.js';
-import { EXERCISES, LEVELS, PHASES, PREHAB_GOALS } from '../js/data.js';
+import { EXERCISES, CHEER, LEVELS, PHASES, PREHAB_GOALS } from '../js/data.js';
 import { poseAt, drawFigure, repLength, solve } from '../js/figure.js';
 
 const state = (set = {}, extra = {}) => core.merge({ set: { side: 'left', ...set }, ...extra });
@@ -15,13 +15,37 @@ test('every plan entry exists and doses are sane', () => {
   }
 });
 
+test('nothing in the plans needs gym equipment', () => {
+  for (const plan of [...LEVELS, ...PHASES]) for (const item of [...plan.daily, ...(plan.strength ?? [])]) {
+    assert.doesNotMatch(core.entryOf(item).kit, /bike|machine|dumbbell|barbell|gym/i, plan.id);
+  }
+});
+
+test('the greeting only states facts from the log', () => {
+  const now = new Date(2026, 11, 30, 9);
+  assert.equal(core.greeting(state(), now).fact, 'Your first session is ready when you are.');
+  const log = { '2026-12-28': { am: {}, pm: {} }, '2026-12-30': { am: {} }, '2026-12-01': { am: {} } };
+  assert.equal(core.totalDone(log), 3);
+  assert.equal(core.weekDone(log, now), 2);
+  assert.equal(core.greeting(state({}, { log }), now).title, 'Good morning');
+});
+
+test('progress saved by the first version still loads', () => {
+  const old = { version: 1, set: { side: 'left', level: 1, am: '08:00', pm: '20:30' }, off: { bike: true, jump: true, hop: true }, log: { '2026-12-30': { am: { feel: 'good' } } }, goals: { 'pre-walk': '2026-12-30' } };
+  const s = core.readBackup(JSON.stringify(old));
+  assert.deepEqual([s.set.level, s.log, s.goals, s.set.time], [1, old.log, old.goals, '20:30']);
+  assert.ok(core.entryOn(s.log, wed));
+  assert.ok(!('am' in s.set) && !('pm' in s.set));
+  assert.ok(core.sessionFor(s, wed).list.length > 5);
+});
+
 test('goal ids are unique', () => {
   const ids = [...PREHAB_GOALS, ...PHASES.flatMap((p) => p.goals)].map(([id]) => id);
   assert.equal(new Set(ids).size, ids.length);
 });
 
 test('figures never produce NaN and stay above the floor', () => {
-  for (const [id, ex] of Object.entries(EXERCISES)) for (let t = 0; t < repLength(ex); t += 0.05) {
+  for (const [id, ex] of Object.entries({ ...EXERCISES, cheer: CHEER })) for (let t = 0; t < repLength(ex); t += 0.05) {
     const { pose } = poseAt(ex, t), out = drawFigure(ex, pose);
     assert.ok(!out.includes('NaN'), id);
     for (const m of out.matchAll(/class="f-(?:leg|foot|arm)[^"]*" points="([^"]+)"/g)) for (const p of m[1].split(' ')) {
@@ -55,36 +79,69 @@ test('limb solver keeps segment lengths', () => {
   assert.ok(Math.abs(Math.hypot(end[0] - mid[0], end[1] - mid[1]) - 38) < 1e-6);
 });
 
-test('strength only on chosen evenings', () => {
-  assert.equal(core.sessionFor(state(), wed, 'pm').kind, 'daily', 'level 1 has no strength list');
+test('one session a day, longer on strength days', () => {
+  assert.equal(core.sessionFor(state(), wed).kind, 'daily', 'level 1 has no strength list');
   const s = state({ level: 1 });
-  assert.equal(core.sessionFor(s, wed, 'pm').kind, 'strength');
-  assert.equal(core.sessionFor(s, wed, 'am').kind, 'daily');
-  assert.equal(core.sessionFor(s, core.addDays(wed, 1), 'pm').kind, 'daily');
+  assert.equal(core.sessionFor(s, wed).kind, 'strength');
+  assert.equal(core.sessionFor(s, core.addDays(wed, 1)).kind, 'daily');
+  const ids = core.sessionFor(s, wed).list.map((ex) => ex.id);
+  assert.equal(ids[0], 'march');
+  assert.equal(ids.at(-1), 'heelprop');
+  for (const x of LEVELS[1].daily) assert.ok(ids.includes(x), x);
+});
+
+test('chosen weekdays are split into two sessions', () => {
+  const s = state({ level: 1, twice: [3, 4] }), thu = core.addDays(wed, 1), ids = (d, p) => core.sessionFor(s, d, false, p).list.map((ex) => ex.id);
+  assert.equal(core.partDue(s, wed), 1);
+  assert.ok(!ids(wed, 1).includes('march') && ids(wed, 2).includes('march'));
+  assert.deepEqual([...ids(wed, 1), ...ids(wed, 2)].sort(), ids(wed, 0).sort(), 'a strength day is only split, nothing is added');
+  assert.deepEqual(ids(thu, 2), ids(thu, 1));
+  s.log[core.dayKey(wed)] = core.logged(null, 1, { feel: 'good' });
+  assert.ok(core.isHalf(s.log, wed));
+  assert.equal(core.partDue(s, wed), 2);
+  s.log[core.dayKey(wed)] = core.logged(s.log[core.dayKey(wed)], 2, { feel: 'sore' });
+  assert.equal(core.partDue(s, wed), null);
+  assert.equal(core.lastFeel(s, wed), 'sore');
+  assert.equal(core.weekDone(s.log, wed), 1);
+  assert.equal(core.partDue(s, core.addDays(wed, 2)), 0);
+});
+
+test('choosing two sessions after finishing the day does not ask for more', () => {
+  const s = state({ level: 1 });
+  s.log[core.dayKey(wed)] = core.logged(null, 0, { feel: 'good' });
+  s.set.twice = [3];
+  assert.equal(core.partDue(s, wed), null);
+});
+
+test('no exercise appears twice in a session', () => {
+  for (const p of [...LEVELS, ...PHASES]) {
+    const ids = [...p.daily, ...(p.strength ?? [])].map((x) => core.entryOf(x).id);
+    assert.equal(new Set(ids).size, ids.length, p.id);
+  }
 });
 
 test('an easy session is short: daily list, one set each', () => {
-  const easy = core.sessionFor(state({ level: 1 }), wed, 'pm', true);
+  const easy = core.sessionFor(state({ level: 1 }), wed, true);
   assert.equal(easy.kind, 'daily');
   assert.ok(easy.list.every((ex) => ex.sets === 1));
 });
 
 test('jumps and hops are off until switched on', () => {
   const s = state({ surgery: '2026-06-01', cleared: true });
-  const ids = core.sessionFor(s, wed, 'pm').list.map((e) => e.id);
+  const ids = core.sessionFor(s, wed).list.map((e) => e.id);
   assert.ok(ids.length && !ids.includes('jump') && !ids.includes('hop'));
   for (const l of LEVELS) assert.ok(!JSON.stringify(l).match(/"jump"|"hop"/));
 });
 
 test('no hamstring loading in the first 12 weeks after surgery', () => {
-  for (const p of PHASES.filter((x) => x.from < 12)) assert.ok(!JSON.stringify([p.daily, p.strength]).match(/hamcurl|bridge|deadlift/), p.id);
+  for (const p of PHASES.filter((x) => x.from < 12)) assert.ok(!JSON.stringify([p.daily, p.strength]).match(/hamcurl|hamslide|bridge|deadlift|kickstand/), p.id);
 });
 
 test('stage follows the surgery date and needs clearance', () => {
   assert.equal(core.stageOn(state(), wed).stage, 'prehab');
   assert.equal(core.stageOn(state({ surgery: '2026-12-31' }), wed).until, 1);
   assert.equal(core.stageOn(state({ surgery: '2026-12-30' }), wed).stage, 'waiting');
-  assert.deepEqual(core.sessionFor(state({ surgery: '2026-12-30' }), wed, 'am').list, []);
+  assert.deepEqual(core.sessionFor(state({ surgery: '2026-12-30' }), wed).list, []);
   const at = (days) => core.stageOn(state({ surgery: core.dayKey(core.addDays(wed, -days)), cleared: true }), wed).plan.id;
   assert.deepEqual([0, 13, 14, 41, 42, 90, 91, 181, 182, 272, 273, 500].map(at), ['w0', 'w0', 'w2', 'w2', 'w6', 'w6', 'm3', 'm3', 'm6', 'm6', 'm9', 'm9']);
 });
@@ -103,9 +160,9 @@ test('steps alternate legs, injured first, and rest between sets', () => {
 test('session lengths are realistic', () => {
   for (const [i, l] of LEVELS.entries()) {
     const s = state({ level: i });
-    const am = core.minutes(core.sessionFor(s, wed, 'am').list, 'left'), pm = core.minutes(core.sessionFor(s, wed, 'pm').list, 'left');
-    console.log(l.name, 'daily', am, 'min, strength', pm, 'min');
-    assert.ok(am <= 20 && pm <= 35, `${l.name} ${am}/${pm}`);
+    const daily = core.minutes(core.sessionFor(s, core.addDays(wed, 1)).list, 'left'), strength = core.minutes(core.sessionFor(s, wed).list, 'left');
+    console.log(l.name, 'daily', daily, 'min, strength', strength, 'min');
+    assert.ok(daily <= 20 && strength <= 40, `${l.name} ${daily}/${strength}`);
   }
 });
 
@@ -121,12 +178,12 @@ test('backups round-trip and junk is refused', () => {
   const s = state({ level: 2 }, { log: { '2026-12-30': { am: { feel: 'good' } } } });
   assert.deepEqual(core.readBackup(JSON.stringify(s)), s);
   for (const bad of ['{}', 'null', '[]', 'x', '{"version":1}']) assert.throws(() => core.readBackup(bad));
-  const odd = core.merge({ set: { side: '<b>', level: 9, voice: true, am: '"><img>', surgery: '<x>' }, log: { '<img>': {} } });
-  assert.deepEqual([odd.set.side, odd.set.level, odd.set.am, odd.set.surgery, Object.keys(odd.log).length], [null, 0, '08:00', null, 0]);
+  const odd = core.merge({ set: { side: '<b>', level: 9, voice: true, time: '"><img>', surgery: '<x>' }, log: { '<img>': {} } });
+  assert.deepEqual([odd.set.side, odd.set.level, odd.set.time, odd.set.surgery, Object.keys(odd.log).length], [null, 0, '19:00', null, 0]);
 });
 
 test('calendar link starts at the next occurrence and repeats daily', () => {
-  const u = new URL(core.calendarLink('am', '08:00', wed, 'https://x.test/'));
+  const u = new URL(core.calendarLink('08:00', wed, 'https://x.test/'));
   assert.equal(u.searchParams.get('dates'), '20261231T080000/20261231T081500');
   assert.equal(u.searchParams.get('recur'), 'RRULE:FREQ=DAILY');
 });
@@ -146,6 +203,6 @@ test('a bad backup cannot put impossible values in the app', () => {
 
 test('the easy session cuts long holds as well as sets', () => {
   const s = core.merge({ set: { side: 'left', level: 0 } });
-  const easy = core.sessionFor(s, new Date(2026, 11, 30), 'pm', true).list;
+  const easy = core.sessionFor(s, new Date(2026, 11, 30), true).list;
   assert.ok(easy.every((ex) => ex.sets === 1 && (ex.hold ?? 0) <= 300));
 });

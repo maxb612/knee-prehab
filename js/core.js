@@ -4,8 +4,8 @@ import { repLength } from './figure.js';
 
 export const DEFAULTS = {
   version: 1,
-  set: { side: null, level: 0, days: [1, 3, 5], voice: true, sound: true, am: '08:00', pm: '19:00', surgery: null, cleared: false },
-  off: { bike: true, jump: true, hop: true },
+  set: { side: null, level: 0, days: [1, 3, 5], twice: [], voice: true, sound: true, time: '19:00', surgery: null, cleared: false },
+  off: { jump: true, hop: true },
   log: {},
   goals: {},
 };
@@ -32,20 +32,41 @@ export function planList(items, off = {}) {
   return items.map(entryOf).filter((ex) => !off[ex.id]);
 }
 
-// The exercises for one slot ('am' or 'pm') on one day. `easy` keeps only the daily list, one set each and no hold over 5 minutes.
-export function sessionFor(state, date, slot, easy = false) {
+// The session for one day. A strength day warms up, does the daily list, then the strength list.
+// `part` splits a day with two sessions: 1 is the daily list, 2 is the strength list, or the daily list again on other days.
+// `easy` keeps only the daily list, one set each and no hold over 5 minutes.
+export function sessionFor(state, date, easy = false, part = 0) {
   const { stage, plan } = stageOn(state, date);
   if (stage === 'waiting') return { stage, kind: 'none', list: [] };
-  const strength = slot === 'pm' && plan.strength && state.set.days.includes(date.getDay()) && !easy;
-  const list = planList(strength ? plan.strength : plan.daily, state.off);
+  const strength = Boolean(plan.strength) && state.set.days.includes(date.getDay()) && !easy && part !== 1;
+  const extra = strength ? plan.strength : [];
+  const all = planList([...extra.filter((x) => x === 'march'), ...(strength && part === 2 ? [] : plan.daily), ...extra.filter((x) => x !== 'march')], state.off);
+  const list = [...all.filter((ex) => !ex.last), ...all.filter((ex) => ex.last)];
   return { stage, plan, kind: strength ? 'strength' : 'daily', list: easy ? list.map((ex) => ({ ...ex, sets: 1, ...(ex.hold && { hold: Math.min(ex.hold, 300) }) })) : list };
 }
 
-// The last finished session says how the knee felt; "worse" makes the next ones easier.
+// One entry per day. The first version logged a morning (am) and an evening (pm) session; those days still count.
+export const entryOn = (log, date) => { const e = log[dayKey(date)]; return e?.two ?? e?.day ?? e?.pm ?? e?.am ?? null; };
+
+export const isDouble = (state, date) => state.set.twice.includes(date.getDay());
+// A day logged with `of: 2` was planned with two sessions.
+export const isHalf = (log, date) => { const e = log[dayKey(date)]; return e?.of === 2 && !e.two; };
+
+// Which session is due: 0 for the only one, 1 or 2 on a day with two, null when the day is done.
+export function partDue(state, date) {
+  const done = Boolean(entryOn(state.log, date));
+  if (!isDouble(state, date)) return done ? null : 0;
+  return !done ? 1 : isHalf(state.log, date) ? 2 : null;
+}
+
+// The log for a day once `part` is finished.
+export const logged = (day, part, entry) => (part === 2 ? { ...day, two: entry } : part === 1 ? { day: entry, of: 2 } : { day: entry });
+
+// The last finished session says how the knee felt; "worse" makes the next one easier.
 export function lastFeel(state, today) {
   for (let i = 0; i <= 2; i++) {
     const day = state.log[dayKey(addDays(today, -i))];
-    for (const slot of ['pm', 'am']) if (day?.[slot]?.feel) return day[slot].feel;
+    for (const k of ['two', 'day', 'pm', 'am']) if (day?.[k]?.feel) return day[k].feel;
   }
   return null;
 }
@@ -94,14 +115,14 @@ export function monthGrid(year, month) {
 const stamp = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
 
 // A daily event in Google Calendar, prefilled. She only has to press Save.
-export function calendarLink(slot, time, from, appUrl) {
+export function calendarLink(time, from, appUrl) {
   const [h, m] = time.split(':').map(Number);
   let start = new Date(from.getFullYear(), from.getMonth(), from.getDate(), h, m);
   if (start <= from) start = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1, h, m);
   const end = new Date(start.getTime() + 15 * 6e4);
   const q = new URLSearchParams({
     action: 'TEMPLATE',
-    text: slot === 'am' ? 'Morning exercises' : 'Evening exercises',
+    text: 'Knee exercises',
     dates: `${stamp(start)}/${stamp(end)}`,
     recur: 'RRULE:FREQ=DAILY',
     details: `Open the app: ${appUrl}`,
@@ -123,10 +144,32 @@ export function merge(data) {
   if (!['left', 'right', null].includes(set.side)) set.side = null;
   if (!Number.isInteger(set.level) || !LEVELS[set.level]) set.level = 0;
   if (!Array.isArray(set.days)) set.days = base.set.days;
-  set.days = set.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
-  for (const k of ['am', 'pm']) if (!/^\d\d:\d\d$/.test(set[k])) set[k] = base.set[k];
+  if (!Array.isArray(set.twice)) set.twice = [];
+  for (const k of ['days', 'twice']) set[k] = set[k].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+  if (!src.set?.time && src.set?.pm) set.time = src.set.pm;
+  delete set.am; delete set.pm;
+  if (!/^\d\d:\d\d$/.test(set.time)) set.time = base.set.time;
   if (set.surgery && (!/^\d{4}-\d\d-\d\d$/.test(set.surgery) || dayKey(fromKey(set.surgery)) !== set.surgery)) set.surgery = null;
   const log = {};
   for (const [k, v] of Object.entries(src.log ?? {})) if (/^\d{4}-\d\d-\d\d$/.test(k) && v && typeof v === 'object') log[k] = v;
   return { version: 1, set, off: { ...base.off, ...src.off }, log, goals: { ...src.goals } };
+}
+
+export const totalDone = (log) => Object.keys(log).filter((k) => entryOn(log, fromKey(k))).length;
+export const weekDone = (log, now) => weekOf(now).filter((d) => entryOn(log, d)).length;
+
+const SAYINGS = ['Small steps count.', 'Slow and steady is still moving.', 'Ten good minutes beat a perfect plan.', 'Turning up is the hard part.', 'One session at a time.'];
+
+// The greeting for the first opening of a day. It only states facts the app knows, plus one short saying.
+export function greeting(state, now) {
+  const h = now.getHours();
+  const title = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const day = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
+  const saying = SAYINGS[day % SAYINGS.length];
+  const total = totalDone(state.log), week = weekDone(state.log, now), { until, stage } = stageOn(state, now);
+  const facts = [];
+  if (week > 1) facts.push(`${week} sessions done this week already.`);
+  if (total > 1) facts.push(`You've done ${total} sessions so far.`);
+  if (stage === 'prehab' && until) facts.push(`${until} day${until > 1 ? 's' : ''} until surgery, and you're getting ready for it.`);
+  return { title, saying, fact: facts.length ? facts[day % facts.length] : total ? 'You\'ve made a start.' : 'Your first session is ready when you are.' };
 }

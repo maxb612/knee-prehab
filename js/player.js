@@ -1,25 +1,33 @@
 // The guided session: shows the movement, counts reps or seconds, and moves on by itself.
 import { buildSteps, dose, totalSeconds } from './core.js';
-import { drawFigure, poseAt, repLength, viewBox } from './figure.js';
+import { drawFigure, figureSvg, poseAt, repLength, viewBox } from './figure.js';
+import { CHEER } from './data.js';
 
 const root = document.querySelector('#player');
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 // ---------- Sound ----------
 let audio = null;
-function beep(freq = 660, length = 0.09, delay = 0) {
+function beep(freq = 660, length = 0.09, delay = 0, volume = 0.35) {
   if (!audio) return;
   const at = audio.currentTime + delay, osc = audio.createOscillator(), gain = audio.createGain();
   osc.frequency.value = freq;
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(0.35, at + 0.01);
+  gain.gain.exponentialRampToValueAtTime(volume, at + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
   osc.connect(gain).connect(audio.destination);
   osc.start(at);
   osc.stop(at + length + 0.02);
 }
 
-export function play({ list, side, options, logged, onOption, onDone, onClose }) {
+// The finishing tune: a quick run up, then a bright chord.
+function fanfare() {
+  [[523, 0], [659, 0.11], [784, 0.22]].forEach(([f, at]) => { beep(f, 0.16, at); beep(f * 2, 0.1, at, 0.08); });
+  [784, 1047, 1319].forEach((f) => beep(f, 0.9, 0.36, 0.2));
+  beep(2093, 0.5, 0.48, 0.08);
+}
+
+export function play({ list, side, options, logged, praise, onOption, onDone, onClose }) {
   const steps = buildSteps(list, side), total = totalSeconds(steps);
   const opt = { voice: options.voice, sound: options.sound };
   let i = 0, t = 0, paused = false, over = null, before = 0, raf = 0, last = 0, rep = -1, second = -1, lock = null, closed = false;
@@ -35,8 +43,9 @@ export function play({ list, side, options, logged, onOption, onDone, onClose })
   const wake = async () => { try { lock = await navigator.wakeLock?.request('screen'); if (closed) lock?.release(); } catch { lock = null; } };
 
   root.innerHTML = `<div class="p-top"><button class="icon" data-p="quit" aria-label="Leave session"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="where"></span><button class="icon" data-p="voice"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path class="waves"/></svg></button></div>
-    <div class="bar"><i></i></div><div class="p-fig"><svg class="figure" aria-hidden="true"></svg></div>
-    <div class="p-text"><h1></h1><p class="leg"></p><div class="count"></div><p class="beat"></p><p class="cue"></p></div>
+    <div class="bar"><i></i></div>
+    <div class="p-text"><h1></h1><p class="leg"></p><p class="cue"></p><div class="count"></div><p class="beat"></p></div>
+    <div class="p-fig"><svg class="figure" aria-hidden="true"></svg></div>
     <div class="p-ctl"><button data-p="back">Back</button><button class="main" data-p="pause">Pause</button><button data-p="skip">Skip</button></div>`;
   const q = (s) => root.querySelector(s);
   const el = { where: q('.where'), bar: q('.bar i'), fig: q('.p-fig svg'), name: q('h1'), leg: q('.leg'), count: q('.count'), beat: q('.beat'), cue: q('.cue'), pause: q('[data-p="pause"]'), voice: q('[data-p="voice"]'), waves: q('.waves'), skip: q('[data-p="skip"]') };
@@ -56,11 +65,11 @@ export function play({ list, side, options, logged, onOption, onDone, onClose })
     el.name.textContent = s.type === 'rest' ? 'Rest' : s.type === 'switch' ? 'Switch legs' : ex.name;
     const hurt = s.side === side;
     el.leg.className = `leg ${s.side && hurt ? 'hurt' : ''}`;
-    const setText = ex.sets > 1 ? `Set ${s.set} of ${ex.sets}` : '';
+    const setText = s.type === 'work' ? (ex.sets > 1 ? `set ${s.set} of ${ex.sets}` : '1 set') : s.type === 'ready' ? dose({ ...ex, sides: '' }) : '';
     const legText = s.side ? `${cap(s.side)} leg` : 'Both legs';
-    el.leg.textContent = s.type === 'rest' ? `Next: set ${s.set} of ${ex.sets}` : [legText, s.type === 'work' ? setText : ''].filter(Boolean).join(', ');
+    el.leg.textContent = s.type === 'rest' ? `Next: set ${s.set} of ${ex.sets}` : [legText, setText].filter(Boolean).join(', ');
     el.cue.textContent = s.type === 'ready' ? ex.how.join(' ') : s.type === 'work' ? ex.watch : '';
-    el.beat.textContent = s.type === 'ready' ? dose(ex) : '';
+    el.beat.textContent = s.type === 'ready' ? 'Get ready' : '';
     el.skip.textContent = s.type === 'work' ? 'Skip' : 'Go now';
     if (quiet) return;
     if (s.type === 'ready') say(`${ex.name}. ${s.side ? `${s.side} leg.` : ''} ${dose(ex)}.`);
@@ -124,13 +133,17 @@ export function play({ list, side, options, logged, onOption, onDone, onClose })
     panel(`<h1>Leave this session?</h1><button class="tape" data-p="resume">Keep going</button><button class="answer" data-p="count">Count it as done and leave</button><button class="answer" data-p="leave">Leave without saving</button>`);
   }
 
-  function finish(feelNow = true) {
+  function finish() {
     onDone(null);
-    tone(660, 0.15); tone(880, 0.15, 0.16); tone(1100, 0.3, 0.32); buzz([80, 60, 160]);
-    say('Session done. Well done.');
-    if (!logged) return close(false);
-    if (!feelNow) return close();
-    panel(`<span class="strip"></span><h1>Session done. How is your knee?</h1>
+    if (!logged) { tone(660, 0.15); tone(880, 0.3, 0.16); return close(false); }
+    window.speechSynthesis?.cancel();
+    if (opt.sound) fanfare();
+    buzz([60, 50, 60, 50, 200]);
+    setTimeout(() => { if (!closed) say('Well done!', false); }, 1300);
+    // Strips of tape fly out once. The angles are fixed so they never cover the question.
+    const strips = Array.from({ length: 14 }, (_, k) => `<i style="--x:${Math.round(Math.cos((k / 14) * 6.283) * 46)}vw;--y:${Math.round(Math.sin((k / 14) * 6.283) * 17 - 4)}dvh;--r:${k * 67}deg"></i>`).join('');
+    panel(`<div class="party">${figureSvg(CHEER, 0.45).replace('<svg ', '<svg data-live="cheer" ')}<span class="strips" aria-hidden="true">${strips}</span></div>
+      <h1>Well done!</h1><p class="praise">${praise?.() ?? ''}</p><h2>How is your knee?</h2>
       <button class="answer" data-p="feel" data-v="good">Fine<span>No more pain than before</span></button>
       <button class="answer" data-p="feel" data-v="sore">A bit sore<span>Tired muscles or mild ache</span></button>
       <button class="answer" data-p="feel" data-v="worse">Worse<span>More pain or swelling than usual</span></button>`);

@@ -120,7 +120,7 @@ const props = {
   wall: (x) => `<path class="p-hard" d="M${x} 160V20"/>`,
   ball: (x, y, r) => `<circle class="p-soft" cx="${x}" cy="${y}" r="${r}"/>`,
   step: (x, w, h) => `<rect class="p-block" x="${x}" y="${FLOOR - h}" width="${w}" height="${h}" rx="3"/>`,
-  bike: () => '<path class="p-hard" d="M92 100v14l28 22 26-46M120 136l-30 22h70zM78 98h28M146 90l-8-10h14"/><circle class="p-line" cx="120" cy="136" r="14"/>',
+  strap: (x1, y1, x2, y2) => `<path class="f-band" d="M${x1} ${y1}L${x2} ${y2}"/>`,
 };
 
 export function drawFigure(ex, pose, tapeOnA = true) {
@@ -163,7 +163,7 @@ export function poseAt(ex, t) {
 }
 
 // Floor exercises are cropped closer, so the figure stays easy to see from a distance.
-export const viewBox = (ex) => (ex.props?.[0]?.[0] === 'mat' ? '20 52 200 114' : '0 -14 240 182');
+export const viewBox = (ex) => ex.view ?? (ex.props?.[0]?.[0] === 'mat' ? '20 52 200 114' : '0 -14 240 182');
 
 export function figureSvg(ex, t = 0, tapeOnA = true, cls = 'figure') {
   return `<svg class="${cls}" viewBox="${viewBox(ex)}" aria-hidden="true">${drawFigure(ex, poseAt(ex, t).pose, tapeOnA)}</svg>`;

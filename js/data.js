@@ -52,6 +52,7 @@ export const EXERCISES = {
     name: 'Heel prop',
     how: ['Rest your heel on a rolled towel with nothing under the knee.', 'Let the knee sink straight under its own weight.', 'Relax and breathe.'],
     watch: 'Uncomfortable is fine, unbearable is not. If your knee isn\'t straight yet, do this 4 to 6 times a day.',
+    last: true, // long and restful, so it closes the session
     kit: 'Rolled towel', mode: 'hold', sets: 1, hold: 600, sides: 'injured', rest: 20, video: e3(190),
     props: [['mat'], ['towel', 177, 153, 5]],
     poses: [
@@ -76,6 +77,7 @@ export const EXERCISES = {
     name: 'Bridge',
     how: ['Lie on your back, knees bent, feet flat.', 'Squeeze your bottom and push through your heels.', 'Lift until your body makes a straight line, then lower.'],
     watch: 'Keep your hips level and your knees in line with your feet.',
+    load: 'Rest one across the front of your hips and hold it there.',
     kit: 'None', mode: 'reps', sets: 3, reps: 10, sides: 'both', rest: 40, video: yt('3kQfcIUXI28'),
     props: [['mat']],
     poses: [
@@ -124,6 +126,7 @@ export const EXERCISES = {
     name: 'Mini squat',
     how: ['Stand with your feet hip-width apart.', 'Send your hips back and bend your knees a little, about 30 degrees.', 'Push through your heels to stand up.'],
     watch: 'Share the weight evenly. It\'s easy to lean on the good leg.',
+    load: 'Hold one against your chest.',
     kit: 'None', mode: 'reps', sets: 3, reps: 10, sides: 'both', rest: 40,
     props: [['floor']],
     poses: [
@@ -136,6 +139,7 @@ export const EXERCISES = {
     name: 'Calf raise',
     how: ['Hold a chair with your knees straight.', 'Rise slowly onto your toes.', 'Lower slowly until your heels touch.'],
     watch: 'Keep the weight over your big toes.',
+    load: 'Hold one in your free hand.',
     kit: 'Chair', mode: 'reps', sets: 3, reps: 12, sides: 'both', rest: 30, video: yt('CcdYOdt0MiU'),
     props: [['floor'], ['support', 142]],
     poses: [
@@ -148,6 +152,7 @@ export const EXERCISES = {
     name: 'Single-leg calf raise',
     how: ['Hold a chair and stand on one leg.', 'Rise slowly onto your toes, knee straight.', 'Lower slowly until your heel touches.'],
     watch: 'Stop the set when you can\'t reach the same height.',
+    load: 'Hold one in your free hand.',
     kit: 'Chair', mode: 'reps', sets: 2, reps: 12, sides: 'each', rest: 30, video: yt('CcdYOdt0MiU'),
     props: [['floor'], ['support', 142]],
     poses: [
@@ -172,6 +177,7 @@ export const EXERCISES = {
     name: 'Sit to stand',
     how: ['Sit near the front of a chair, arms forward.', 'Lean forward and stand up without using your hands.', 'Sit back down slowly.'],
     watch: 'Keep your weight even on both feet.',
+    load: 'Hold one against your chest.',
     kit: 'Chair', mode: 'reps', sets: 3, reps: 10, sides: 'both', rest: 40,
     props: [['floor'], ['seat', 50, 124]],
     poses: [
@@ -195,9 +201,10 @@ export const EXERCISES = {
     beats: [{ to: 1, s: 0.8, say: 'Lean' }, { to: 2, s: 1.6, say: 'Stand' }, { to: 2, s: 0.5, say: 'Tall' }, { to: 1, s: 2, say: 'Lower' }, { to: 0, s: 0.8, say: 'Sit' }],
   },
   lunge: {
-    name: 'Split lunge',
+    name: 'Split squat',
     how: ['Take a long step and keep both feet where they are.', 'Bend both knees and lower straight down.', 'Push through the front heel to come up.'],
     watch: 'Only go as low as stays comfortable. Front knee over your second toe.',
+    load: 'Hold one in each hand, arms by your sides.',
     kit: 'Chair for balance', mode: 'reps', sets: 2, reps: 8, sides: 'each', rest: 45, video: yt('80YigWXZsOw'),
     props: [['floor']],
     poses: [
@@ -234,8 +241,9 @@ export const EXERCISES = {
   deadlift1: {
     name: 'Single-leg deadlift',
     how: ['Stand on one leg with the knee slightly bent.', 'Tip forward from the hip as the other leg goes back.', 'Squeeze your bottom to stand up again.'],
-    watch: 'Keep your back flat and your hips square. Start without a weight.',
-    kit: 'Weight (optional)', mode: 'reps', sets: 2, reps: 8, sides: 'each', rest: 45, video: yt('7RWkEhJ4VlQ'),
+    watch: 'Keep your back flat and your hips square.',
+    load: 'Hold one in the hand opposite the leg you stand on.',
+    kit: 'None', mode: 'reps', sets: 2, reps: 8, sides: 'each', rest: 45, video: yt('7RWkEhJ4VlQ'),
     props: [['floor']],
     poses: [
       { ...stand, B: { a: 96, s: 100 }, fB: 14, ha: [112, 80] },
@@ -255,17 +263,66 @@ export const EXERCISES = {
     ],
     beats: [{ to: 1, s: 1.6, say: 'Up' }, { to: 1, s: 1.5, say: 'Hold' }, { to: 0, s: 2.2, say: 'Down slowly' }],
   },
-  bike: {
-    name: 'Static bike',
-    how: ['Set the saddle high so your knee never bends too far.', 'Pedal at an easy pace you could chat at.', 'Stop if the knee starts to ache.'],
-    watch: 'If you can\'t turn a full circle yet, rock the pedals back and forth.',
-    kit: 'Static bike', video: e3(330), mode: 'hold', sets: 1, hold: 600, sides: 'both', rest: 20, optional: true,
-    props: [['floor'], ['bike']],
-    poses: Array.from({ length: 8 }, (_, i) => {
-      const c = (i * Math.PI) / 4, x = Math.cos(c) * 13, y = Math.sin(c) * 13;
-      return { h: [94, 84], t: -62, A: [118 + x, 128 + y], B: [118 - x, 128 - y], fA: 8, fB: 8, ha: [148, 80] };
-    }),
-    beats: Array.from({ length: 8 }, (_, i) => ({ to: (i + 1) % 8, s: 0.16, say: 'Pedal', linear: true })),
+  march: {
+    name: 'Marching',
+    how: ['Stand tall near a wall or a chair.', 'Lift one knee to about hip height, put the foot down, then lift the other.', 'Keep an easy rhythm you could chat at.'],
+    watch: 'This is your warm-up. When it feels easy, step over a few rolled towels on the floor.',
+    kit: 'None', mode: 'hold', sets: 1, hold: 180, sides: 'both', rest: 20, video: e3(585),
+    props: [['floor']],
+    poses: [
+      { ...stand, ha: [92, 78], hb: [124, 70] },
+      { ...stand, A: { a: 18, s: 96 }, fA: 6, ha: [88, 74], hb: [130, 60] },
+      { ...stand, ha: [124, 70], hb: [92, 78] },
+      { ...stand, B: { a: 18, s: 96 }, fB: 6, ha: [130, 60], hb: [88, 74] },
+    ],
+    beats: [1, 2, 3, 0].map((to) => ({ to, s: 0.55, say: 'March' })),
+  },
+  weightshift: {
+    name: 'Weight shifts',
+    how: ['Stand with your feet hip-width apart, a chair within reach.', 'Slowly move your weight onto one leg, then onto the other.', 'Keep both feet on the floor.'],
+    watch: 'Put as much weight on the injured leg as is comfortable, with the knee straight.',
+    kit: 'Chair for balance', mode: 'reps', sets: 1, reps: 10, sides: 'both', rest: 20, video: e3(556),
+    props: [['floor']],
+    poses: [98, 114].map((x) => ({ h: [x, 80], t: -90, hw: 7, kA: 1, kB: -1, A: [122, 154], B: [90, 154], fA: 18, fB: 146, ha: [x + 17, 78], hb: [x - 17, 78], ea: -1, eb: 1 })),
+    beats: [{ to: 1, s: 1.5, say: 'Shift' }, { to: 1, s: 1.5, say: 'Hold' }, { to: 0, s: 1.5, say: 'Other side' }, { to: 0, s: 1.5, say: 'Hold' }],
+  },
+  quadiso: {
+    name: 'Leg extension hold',
+    how: ['Sit on a heavy chair and loop a belt around its back leg and your ankle.', 'Set the belt so your knee stays bent, foot a little in front of you.', 'Push your shin into the belt as if to straighten your knee, and hold.'],
+    watch: 'Build up the push over a few seconds. Nothing should move. Push less if the front of your knee hurts.',
+    kit: 'Heavy chair and a belt', mode: 'hold', sets: 3, hold: 30, sides: 'injured', rest: 40, video: e3(474),
+    props: [['floor'], ['seat', 50, 116], ['strap', 52, 146, 130, 146]],
+    poses: [
+      { ...stand, h: [76, 106], t: -88, A: { a: 7, s: 68 }, B: [108, 154], fA: -14, ha: [82, 118] },
+      { ...stand, h: [76, 106], t: -93, A: { a: 6, s: 66 }, B: [108, 154], fA: -20, ha: [82, 118] },
+    ],
+    beats: [{ to: 1, s: 1.8, say: 'Push' }, { to: 1, s: 2, say: 'Push' }, { to: 0, s: 1.8, say: 'Push' }],
+  },
+  hamslide: {
+    name: 'Hamstring slide',
+    how: ['Lie on your back, knees bent, heels on a towel on a smooth floor.', 'Lift your hips, then slide your heels away slowly.', 'Pull your heels back in and lower your hips.'],
+    watch: 'Only slide as far as you can control. Too hard? Lower your hips before you pull back in.',
+    kit: 'Towel on a smooth floor', mode: 'reps', sets: 2, reps: 8, sides: 'both', rest: 45,
+    props: [['mat']],
+    poses: [
+      { ...back, A: [146, 154], B: [146, 154], fA: -14, fB: -14 },
+      { ...back, h: [104, 128], t: 150, A: [146, 154], B: [146, 154], fA: -14, fB: -14, ha: [104, 156] },
+      { ...back, h: [106, 136], t: 160, A: [174, 153], B: [174, 153], fA: -40, fB: -40, ha: [106, 156] },
+    ],
+    beats: [{ to: 1, s: 1.3, say: 'Lift' }, { to: 2, s: 2.5, say: 'Slide out' }, { to: 1, s: 1.8, say: 'Pull in' }, { to: 0, s: 1.2, say: 'Lower' }],
+  },
+  kickstand: {
+    name: 'Kickstand deadlift',
+    how: ['Stand on one leg with the other foot just behind you, resting on its toes.', 'Push your hips back and tip forward with a flat back.', 'Squeeze your bottom to stand up again.'],
+    watch: 'Nearly all your weight stays on the front foot. The front knee stays slightly bent.',
+    load: 'Hold one in each hand and let them slide down your thighs.',
+    kit: 'None', mode: 'reps', sets: 2, reps: 8, sides: 'each', rest: 45, video: e3(743),
+    props: [['floor']],
+    poses: [
+      { ...stand, B: [88, 149], fB: 40, ha: [111, 78] },
+      { ...stand, h: [92, 83], t: -28, B: [88, 149], fB: 40, ha: [130, 106] },
+    ],
+    beats: [{ to: 1, s: 2.2, say: 'Tip' }, { to: 1, s: 0.6, say: 'Hold' }, { to: 0, s: 1.8, say: 'Stand' }],
   },
   legext: {
     name: 'Seated leg extension',
@@ -358,32 +415,41 @@ export const EXERCISES = {
   },
 };
 
-// A plan has a short daily list and a longer strength list that replaces it on strength evenings.
+// Not an exercise: the greeting and the end of a session.
+export const CHEER = {
+  view: '30 -10 180 178', props: [['floor']],
+  poses: [[80, 154, 26, 86, 26], [77, 152, 7, 88, 7]].map(([y, ax, ay, bx, by]) => ({ h: [120, y], t: -90, hw: 7, kA: 1, kB: -1, A: [132, 154], B: [108, 154], fA: 18, fB: 146, ha: [ax, ay], hb: [bx, by], ea: -1, eb: 1 })),
+  beats: [{ to: 1, s: 0.45 }, { to: 0, s: 0.45 }],
+};
+
+// One session a day: the daily list, plus the strength list on strength days.
+// On the weekdays she picks, the day is split into two sessions (see sessionFor).
+// `again` offers a second, light round, for the stages where a stiff knee needs moving more often.
 // An entry is an exercise id, or [id, overrides].
 // Levels 1 and 2 follow phase 1 of the E3 Rehab video, levels 3 and 4 its phase 2.
 export const LEVELS = [
   {
     id: 'l1', name: '1', about: 'Settle the knee and get it moving',
     next: 'Move up when the swelling has settled, your knee goes fully straight and bends well, and these leave no extra pain the next day.',
-    daily: ['kneepress', 'heelslide', 'innerrange', 'heelprop'], strength: null,
+    daily: ['kneepress', 'heelslide', 'innerrange', 'weightshift', 'heelprop'], strength: null, again: true,
   },
   {
     id: 'l2', name: '2', about: 'Switch the thigh back on',
     next: 'Move up when there is little swelling, you walk without a limp and you can do a straight leg raise without the knee bending.',
     daily: ['kneepress', 'heelslide', 'heelprop'],
-    strength: ['bike', 'kneepress', 'heelslide', 'legext', ['slr', { sets: 3 }], 'standquad', ['balance', { sets: 3 }], 'backwalk'],
+    strength: ['march', 'legext', ['slr', { sets: 3 }], 'standquad', ['balance', { sets: 3 }], 'backwalk'],
   },
   {
     id: 'l3', name: '3', about: 'Start building strength',
     next: 'Move up when you finish every rep with good control and no extra pain or swelling the next day.',
     daily: ['kneepress', 'heelslide', 'balance'],
-    strength: ['bike', 'minisquat', 'bridge', 'legext', 'hamcurl', 'sideleg', 'calfraise', 'balance'],
+    strength: ['march', 'minisquat', 'kickstand', 'bridge', 'legext', 'hamcurl', 'sideleg', 'calfraise'],
   },
   {
     id: 'l4', name: '4', about: 'Load one leg at a time',
-    next: 'This is the top level before surgery. Add light weights with your physio when it gets easy.',
+    next: 'This is the top level before surgery. Add your small weights when it gets easy.',
     daily: ['kneepress', 'heelslide', 'balance'],
-    strength: ['bike', 'lunge', 'deadlift1', 'legext', 'bridge1', 'plank', 'calfraise1', 'clocksquat'],
+    strength: ['march', 'lunge', 'deadlift1', 'quadiso', 'bridge1', 'hamslide', 'plank', 'calfraise1', 'clocksquat'],
   },
 ];
 
@@ -400,7 +466,7 @@ export const PREHAB_GOALS = [
 export const PHASES = [
   {
     id: 'w0', period: 0, from: 0, name: 'Weeks 0 to 2', about: 'Settle the knee and get it straight',
-    daily: ['anklepump', 'kneepress', 'heelslide', 'slr', 'heelprop'], strength: null,
+    daily: ['anklepump', 'kneepress', 'heelslide', 'slr', 'heelprop'], strength: null, again: true,
     goals: [
       ['w0-straight', 'My knee goes fully straight'],
       ['w0-90', 'My knee bends to 90 degrees by the end of week 1'],
@@ -411,7 +477,7 @@ export const PHASES = [
   {
     id: 'w2', period: 0, from: 2, name: 'Weeks 2 to 6', about: 'Walk well and switch the thigh back on',
     daily: ['kneepress', 'heelslide', ['slr', { sets: 2 }], 'balance'],
-    strength: ['kneepress', 'heelslide', ['slr', { sets: 2 }], ['calfraise', { sets: 2 }], ['minisquat', { sets: 2 }], 'balance'],
+    strength: [['calfraise', { sets: 2 }], ['minisquat', { sets: 2 }]], again: true,
     goals: [
       ['w2-110', 'My knee bends past 110 degrees'],
       ['w2-slr', 'I can do a straight leg raise without the knee bending'],
@@ -422,7 +488,7 @@ export const PHASES = [
   {
     id: 'w6', period: 0, from: 6, name: 'Weeks 6 to 12', about: 'Build a base of strength',
     daily: ['kneepress', 'heelslide', 'slr', 'balance'],
-    strength: ['bike', 'sitstand', ['stepup', { reps: 8 }], 'minisquat', ['calfraise', { reps: 15 }], ['clocksquat', { reps: 5 }]],
+    strength: ['march', 'sitstand', ['stepup', { reps: 8 }], 'minisquat', ['calfraise', { reps: 15 }], ['clocksquat', { reps: 5 }]],
     goals: [
       ['w6-full', 'My knee moves like the other one'],
       ['w6-walk', 'I walk normally'],
@@ -433,7 +499,7 @@ export const PHASES = [
   {
     id: 'm3', period: 1, from: 13, name: 'Months 3 to 6', about: 'Get strong on one leg and start running',
     daily: ['heelslide', 'balance'],
-    strength: ['bike', 'lunge', 'stepup', 'bridge1', 'deadlift1', 'calfraise1', 'clocksquat'],
+    strength: ['march', 'lunge', 'stepup', 'bridge1', 'deadlift1', 'calfraise1', 'clocksquat'],
     goals: [
       ['m3-full', 'Full movement and no swelling'],
       ['m3-squat', 'I can do a controlled single-leg squat'],
@@ -446,7 +512,7 @@ export const PHASES = [
   {
     id: 'm6', period: 2, from: 26, name: 'Months 6 to 9', about: 'Jump, land and change direction',
     daily: ['heelslide', 'balance'],
-    strength: ['bike', 'sitstand1', 'stepup', 'deadlift1', 'crabwalk', 'calfraise1', 'jump', 'hop'],
+    strength: ['march', 'sitstand1', 'stepup', 'deadlift1', 'crabwalk', 'calfraise1', 'jump', 'hop'],
     goals: [
       ['m6-hop', 'My hop tests are above 95% of the other side (physio test)'],
       ['m6-chair', '22 or more single-leg squats from a chair on both sides'],
@@ -457,7 +523,7 @@ export const PHASES = [
   {
     id: 'm9', period: 3, from: 39, name: 'Months 9 to 12', about: 'Return to sport step by step',
     daily: ['balance', 'bridge1'],
-    strength: ['bike', 'sitstand1', 'lunge', 'deadlift1', 'crabwalk', 'calfraise1', 'jump', 'hop'],
+    strength: ['march', 'sitstand1', 'lunge', 'deadlift1', 'crabwalk', 'calfraise1', 'jump', 'hop'],
     goals: [
       ['m9-nine', 'At least 9 months have passed since surgery'],
       ['m9-test', 'I have passed my return-to-sport tests'],

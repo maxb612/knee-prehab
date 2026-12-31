@@ -1,5 +1,5 @@
 // Network first, so updates arrive at once. The saved copy is used when offline.
-const CACHE = 'kneework-v1';
+const CACHE = 'kneework-v2';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'js/data.js', 'js/figure.js', 'js/player.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
