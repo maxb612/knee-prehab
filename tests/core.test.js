@@ -215,3 +215,22 @@ test('the voice counts and says when a long hold ends, nothing more', () => {
   assert.equal(words('kneepress', EXERCISES.kneepress.reps)[0], '10. Last one.');
   for (const [id, ex] of Object.entries(EXERCISES)) if (ex.mode === 'reps') ex.beats.forEach((b, i) => { if (b.say === 'Relax') assert.ok(core.spoken(ex, i, 2), id); });
 });
+
+test('the voice is always English', () => {
+  const v = (lang, localService = true) => ({ lang, localService });
+  const pick = (...list) => core.pickVoice(list)?.lang;
+  assert.equal(pick(v('fr-FR'), v('en-US'), v('fr-CA')), 'en-US');
+  assert.equal(pick(v('en_US'), v('fr_FR'), v('en_GB')), 'en_GB');
+  assert.equal(pick(v('en-GB'), v('en-IE', false)), 'en-IE');
+  assert.equal(core.pickVoice([v('en-GB', false), v('en-GB')]).localService, true);
+  assert.equal(core.pickVoice([v('fr-FR'), v('es-ES')]), null);
+  assert.equal(core.pickVoice([]), undefined);
+});
+
+test('holds of two seconds or more get a countdown', () => {
+  assert.equal(core.longHold(EXERCISES.kneepress).s, 10);
+  assert.equal(core.longHold(EXERCISES.slr).s, 2);
+  assert.equal(core.longHold(EXERCISES.minisquat), null);
+  assert.equal(core.longHold(EXERCISES.plank), null);
+  for (const [id, ex] of Object.entries(EXERCISES)) assert.ok(ex.beats.filter((b) => b.say === 'Hold' && b.s >= 2).length <= 1, id);
+});

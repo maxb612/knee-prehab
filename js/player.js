@@ -1,5 +1,5 @@
 // The guided session: shows the movement, counts reps or seconds, and moves on by itself.
-import { buildSteps, dose, spoken, totalSeconds } from './core.js';
+import { buildSteps, dose, longHold, pickVoice, spoken, totalSeconds } from './core.js';
 import { drawFigure, figureSvg, poseAt, repLength, viewBox } from './figure.js';
 import { CHEER } from './data.js';
 
@@ -20,6 +20,10 @@ function beep(freq = 660, length = 0.09, delay = 0, volume = 0.35) {
   osc.stop(at + length + 0.02);
 }
 
+// The first call makes the phone load its list of voices.
+export const englishVoice = () => ('speechSynthesis' in window ? pickVoice(speechSynthesis.getVoices()) : null);
+englishVoice();
+
 // The finishing tune: a quick run up, then a bright chord.
 function fanfare() {
   [[523, 0], [659, 0.11], [784, 0.22]].forEach(([f, at]) => { beep(f, 0.16, at); beep(f * 2, 0.1, at, 0.08); });
@@ -36,24 +40,32 @@ export function play({ list, side, options, logged, praise, onOption, onDone, on
   const tone = (...a) => opt.sound && beep(...a);
   const buzz = (p) => opt.sound && navigator.vibrate?.(p);
   const say = (text, cut = true) => {
-    if (!opt.voice || !('speechSynthesis' in window)) return;
+    const voice = englishVoice();
+    if (!opt.voice || voice === null) return;
     if (cut) speechSynthesis.cancel();
-    speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: 'en-IE', rate: 1 }));
+    speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), voice ? { voice, lang: voice.lang } : { lang: 'en-US' }));
   };
   const wake = async () => { try { lock = await navigator.wakeLock?.request('screen'); if (closed) lock?.release(); } catch { lock = null; } };
 
   root.innerHTML = `<div class="p-top"><button class="icon" data-p="quit" aria-label="Leave session"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="where"></span><button class="icon" data-p="voice"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path class="waves"/></svg></button></div>
     <div class="bar"><i></i></div>
-    <div class="p-text"><h1></h1><p class="leg"></p><p class="cue"></p><div class="count"></div><p class="beat"></p></div>
+    <div class="p-text"><h1></h1><p class="leg"></p><p class="cue"></p><div class="nums"><div class="count"></div><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="left" cx="22" cy="22" r="19" pathLength="1"/><text x="22" y="22"></text></svg></div><p class="beat"></p></div>
     <div class="p-fig"><svg class="figure" aria-hidden="true"></svg></div>
     <div class="p-ctl"><button data-p="back">Back</button><button class="main" data-p="pause">Pause</button><button data-p="skip">Skip</button></div>`;
   const q = (s) => root.querySelector(s);
-  const el = { where: q('.where'), bar: q('.bar i'), fig: q('.p-fig svg'), name: q('h1'), leg: q('.leg'), count: q('.count'), beat: q('.beat'), cue: q('.cue'), pause: q('[data-p="pause"]'), voice: q('[data-p="voice"]'), waves: q('.waves'), skip: q('[data-p="skip"]') };
+  const el = { where: q('.where'), bar: q('.bar i'), fig: q('.p-fig svg'), name: q('h1'), leg: q('.leg'), count: q('.count'), ring: q('.ring'), ringLeft: q('.ring .left'), ringText: q('.ring text'), beat: q('.beat'), cue: q('.cue'), pause: q('[data-p="pause"]'), voice: q('[data-p="voice"]'), waves: q('.waves'), skip: q('[data-p="skip"]') };
   const put = (node, html) => { if (node.innerHTML !== html) node.innerHTML = html; };
 
   function showVoice() {
     el.voice.setAttribute('aria-label', opt.voice ? 'Turn voice off' : 'Turn voice on');
     el.waves.setAttribute('d', opt.voice ? 'M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11' : 'M16 9.5l5 5M21 9.5l-5 5');
+  }
+
+  // The ring empties during a hold. Between holds it waits, full and dimmed.
+  function showHold(hold, left) {
+    el.ring.classList.toggle('on', left !== null);
+    el.ringLeft.style.strokeDashoffset = left === null ? 0 : 1 - left / hold.s;
+    put(el.ringText, String(Math.ceil(left ?? hold.s)));
   }
 
   function enter(n, quiet = false) {
@@ -69,6 +81,9 @@ export function play({ list, side, options, logged, praise, onOption, onDone, on
     const legText = s.side ? `${cap(s.side)} leg` : 'Both legs';
     el.leg.textContent = s.type === 'rest' ? `Next: set ${s.set} of ${ex.sets}` : [legText, setText].filter(Boolean).join(', ');
     el.cue.textContent = s.type === 'ready' ? ex.how.join(' ') : s.type === 'work' ? ex.watch : '';
+    const hold = s.type === 'work' && longHold(ex);
+    el.ring.style.display = hold ? '' : 'none';
+    if (hold) showHold(hold, null);
     el.beat.textContent = s.type === 'ready' ? 'Get ready' : '';
     el.skip.textContent = s.type === 'work' ? 'Skip' : 'Go now';
     if (quiet) return;
@@ -101,10 +116,12 @@ export function play({ list, side, options, logged, praise, onOption, onDone, on
       const r = Math.min(ex.reps, Math.floor(t / repLength(ex) + 1e-6) + 1);
       put(el.count, `${r}<small>of ${ex.reps}</small>`);
       put(el.beat, now.beat.say);
+      const hold = longHold(ex);
+      if (hold) showHold(hold, now.beat === hold ? now.left : null);
       if (r !== rep || now.index !== part) {
         const first = r !== rep, text = spoken(ex, now.index, r);
         rep = r; part = now.index;
-        if (text && opt.voice) say(text); else if (text) tone(first ? 660 : 495);
+        if (text && opt.voice && englishVoice() !== null) say(text); else if (text) tone(first ? 660 : 495);
       }
     } else {
       put(el.count, left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : String(left));

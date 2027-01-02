@@ -186,6 +186,12 @@ dialog { border: 0; padding: 0; color: inherit; }
 .leg.hurt { color: var(--tape-lit); }
 .count { font-size: clamp(4rem, 15cqh, 9rem); line-height: 1; font-weight: 900; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .count small { font-size: .28em; letter-spacing: -.01em; font-weight: 700; color: #cfe3da; margin-left: .25em; }
+.nums { display: flex; align-items: center; justify-content: center; gap: 1.25rem; }
+.ring { flex: none; width: clamp(4rem, 13cqh, 7rem); aspect-ratio: 1; opacity: .4; transition: opacity var(--quick); }
+.ring.on { opacity: 1; }
+.ring circle { fill: none; stroke: var(--turf-soft); stroke-width: 5; }
+.ring .left { stroke: #ffd166; stroke-dasharray: 1.01 1; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.ring text { fill: #fff; font-size: 19px; font-weight: 900; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
 .beat { font-size: 1.5rem; font-weight: 800; min-height: 2.125rem; }
 .cue { font-size: 1.1875rem; line-height: 1.35; max-width: 26rem; margin: .375rem auto; min-height: 4.875rem; text-wrap: balance; }
 .p-ctl { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: .75rem; margin-top: .75rem; }
@@ -213,7 +219,7 @@ dialog { border: 0; padding: 0; color: inherit; }
   #player[open] { grid-template: "top top" auto "bar bar" auto "fig text" minmax(0, 1fr) "fig ctl" auto / 1.1fr 1fr; column-gap: 1rem; }
   .p-top { grid-area: top; } .bar { grid-area: bar; } .p-fig { grid-area: fig; } .p-text { grid-area: text; align-self: center; } .p-ctl { grid-area: ctl; }
   .p-text h1 { font-size: 1.375rem; } .leg { margin-top: 0; } .beat { font-size: 1.25rem; min-height: 1.75rem; }
-  .cue { min-height: 0; margin: .25rem auto; font-size: 1rem; } .count { font-size: 17cqh; } .p-over { align-content: start; overflow-y: auto; max-width: none; } .party .figure { height: 22cqh; } .p-ctl button { min-height: 3.25rem; }
+  .cue { min-height: 0; margin: .25rem auto; font-size: 1rem; } .count, .ring { font-size: 14cqh; } .ring { width: 14cqh; } .p-over { align-content: start; overflow-y: auto; max-width: none; } .party .figure { height: 22cqh; } .p-ctl button { min-height: 3.25rem; }
 }
 
 /* Welcome */

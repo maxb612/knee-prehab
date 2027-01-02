@@ -1,7 +1,7 @@
 import { EXERCISES, CHEER, LEVELS, PHASES, PERIODS, PREHAB_GOALS, SURGEON_QUESTIONS, WARNINGS, SOURCES } from './data.js';
 import { figureSvg, drawFigure, poseAt } from './figure.js';
 import * as core from './core.js';
-import { play } from './player.js';
+import { englishVoice, play } from './player.js';
 
 const KEY = 'kneework';
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -196,7 +196,7 @@ function settingsSheet() {
     <section><h3>Days with two sessions</h3><p class="muted small">The first is the everyday list. The second is your strength list on strength days, or the everyday list again.</p>${weekdays('twice')}</section>
     <section><h2>Daily reminder</h2><p class="muted small">Pick a time and add it to Google Calendar, then press Save there. To move the reminder later, edit it in Google Calendar.</p>
     <div class="field"><label><b>Every day at</b><br><input type="time" id="time" value="${s.time}"></label><button class="plain" data-act="remind">Add reminder</button></div></section>
-    ${installEvent ? `<section>${installRow()}</section>` : ''}<section><h2>During sessions</h2>${toggle('voice', 'Voice')}${toggle('sound', 'Sounds and vibration')}</section>
+    ${installEvent ? `<section>${installRow()}</section>` : ''}<section><h2>During sessions</h2>${toggle('voice', 'Voice')}${englishVoice() === null ? '<p class="muted small">This device has no English voice, so you\'ll hear beeps instead. Add English in its text-to-speech settings.</p>' : ''}${toggle('sound', 'Sounds and vibration')}</section>
     <section><h2>Your data</h2><p class="muted small">Everything stays on this phone. Save a backup before you change phone or clear Chrome.</p><div class="stack"><button class="plain" data-act="backup">Save a backup</button><button class="plain" data-act="restore">Restore a backup</button></div></section>
     <section><h2>About</h2><p class="small">Kneework is a tracker, not medical advice. The plan follows the E3 Rehab video, hospital leaflets and published guidelines. Show it to your physio or surgeon before you rely on it.</p>
     <details><summary>Sources</summary><ul>${SOURCES.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('')}</ul></details>${warnings()}</section>`);

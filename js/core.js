@@ -71,6 +71,22 @@ export function lastFeel(state, today) {
   return null;
 }
 
+// Asking for a language isn't enough: without that exact accent, a phone may fall back to its own language.
+// Picks an installed English voice, or null when there is none. Undefined while the list is still loading.
+export function pickVoice(voices) {
+  if (!voices.length) return undefined;
+  const rank = (v) => {
+    const lang = v.lang.replace('_', '-').toLowerCase();
+    if (!/^en(g)?(-|$)/.test(lang)) return 0;
+    return (/-(ie|irl)/.test(lang) ? 6 : /-(gb|gbr)/.test(lang) ? 4 : 2) + (v.localService ? 1 : 0);
+  };
+  const best = voices.reduce((a, b) => (rank(b) > rank(a) ? b : a));
+  return rank(best) ? best : null;
+}
+
+// The hold worth a countdown in each rep, if any. Shorter ones are over before you can read a number.
+export const longHold = (ex) => (ex.mode === 'reps' ? ex.beats.find((b) => b.say === 'Hold' && b.s >= 2) ?? null : null);
+
 // What the voice says when a part of a rep starts: the count, then only the word that ends a long hold ("Relax").
 export function spoken(ex, index, rep) {
   if (index === 0) return rep === ex.reps ? `${rep}. Last one.` : String(rep);
