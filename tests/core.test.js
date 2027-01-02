@@ -206,3 +206,12 @@ test('the easy session cuts long holds as well as sets', () => {
   const easy = core.sessionFor(s, new Date(2026, 11, 30), true).list;
   assert.ok(easy.every((ex) => ex.sets === 1 && (ex.hold ?? 0) <= 300));
 });
+
+test('the voice counts and says when a long hold ends, nothing more', () => {
+  const words = (id, rep = 3) => EXERCISES[id].beats.map((b, i) => core.spoken(EXERCISES[id], i, rep));
+  assert.deepEqual(words('kneepress'), ['3', null, 'Relax.']);
+  assert.deepEqual(words('standquad'), ['3', null, 'Relax.']);
+  assert.deepEqual(words('slr'), ['3', null, null]);
+  assert.equal(words('kneepress', EXERCISES.kneepress.reps)[0], '10. Last one.');
+  for (const [id, ex] of Object.entries(EXERCISES)) if (ex.mode === 'reps') ex.beats.forEach((b, i) => { if (b.say === 'Relax') assert.ok(core.spoken(ex, i, 2), id); });
+});

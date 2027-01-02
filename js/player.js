@@ -1,5 +1,5 @@
 // The guided session: shows the movement, counts reps or seconds, and moves on by itself.
-import { buildSteps, dose, totalSeconds } from './core.js';
+import { buildSteps, dose, spoken, totalSeconds } from './core.js';
 import { drawFigure, figureSvg, poseAt, repLength, viewBox } from './figure.js';
 import { CHEER } from './data.js';
 
@@ -30,7 +30,7 @@ function fanfare() {
 export function play({ list, side, options, logged, praise, onOption, onDone, onClose }) {
   const steps = buildSteps(list, side), total = totalSeconds(steps);
   const opt = { voice: options.voice, sound: options.sound };
-  let i = 0, t = 0, paused = false, over = null, before = 0, raf = 0, last = 0, rep = -1, second = -1, lock = null, closed = false;
+  let i = 0, t = 0, paused = false, over = null, before = 0, raf = 0, last = 0, rep = -1, part = -1, second = -1, lock = null, closed = false;
 
   try { audio ??= new AudioContext(); audio.resume(); } catch { audio = null; }
   const tone = (...a) => opt.sound && beep(...a);
@@ -57,7 +57,7 @@ export function play({ list, side, options, logged, praise, onOption, onDone, on
   }
 
   function enter(n, quiet = false) {
-    i = n; t = 0; rep = -1; second = -1;
+    i = n; t = 0; rep = -1; part = -1; second = -1;
     const s = steps[i], ex = s.ex;
     before = totalSeconds(steps.slice(0, i));
     el.where.textContent = `Exercise ${s.e + 1} of ${list.length}`;
@@ -101,7 +101,11 @@ export function play({ list, side, options, logged, praise, onOption, onDone, on
       const r = Math.min(ex.reps, Math.floor(t / repLength(ex) + 1e-6) + 1);
       put(el.count, `${r}<small>of ${ex.reps}</small>`);
       put(el.beat, now.beat.say);
-      if (r !== rep) { rep = r; if (opt.voice) say(r === ex.reps ? `${r}. Last one.` : String(r)); else tone(660); }
+      if (r !== rep || now.index !== part) {
+        const first = r !== rep, text = spoken(ex, now.index, r);
+        rep = r; part = now.index;
+        if (text && opt.voice) say(text); else if (text) tone(first ? 660 : 495);
+      }
     } else {
       put(el.count, left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : String(left));
       if (s.type === 'work' && left === Math.round(s.s / 2) && second !== left && s.s >= 20) say('Halfway.');
@@ -141,7 +145,7 @@ export function play({ list, side, options, logged, praise, onOption, onDone, on
     buzz([60, 50, 60, 50, 200]);
     setTimeout(() => { if (!closed) say('Well done!', false); }, 1300);
     // Strips of tape fly out once. The angles are fixed so they never cover the question.
-    const strips = Array.from({ length: 14 }, (_, k) => `<i style="--x:${Math.round(Math.cos((k / 14) * 6.283) * 46)}vw;--y:${Math.round(Math.sin((k / 14) * 6.283) * 17 - 4)}dvh;--r:${k * 67}deg"></i>`).join('');
+    const strips = Array.from({ length: 14 }, (_, k) => `<i style="--x:${Math.round(Math.cos((k / 14) * 6.283) * 46)}cqw;--y:${Math.round(Math.sin((k / 14) * 6.283) * 17 - 4)}cqh;--r:${k * 67}deg"></i>`).join('');
     panel(`<div class="party">${figureSvg(CHEER, 0.45).replace('<svg ', '<svg data-live="cheer" ')}<span class="strips" aria-hidden="true">${strips}</span></div>
       <h1>Well done!</h1><p class="praise">${praise?.() ?? ''}</p><h2>How is your knee?</h2>
       <button class="answer" data-p="feel" data-v="good">Fine<span>No more pain than before</span></button>

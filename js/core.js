@@ -71,6 +71,13 @@ export function lastFeel(state, today) {
   return null;
 }
 
+// What the voice says when a part of a rep starts: the count, then only the word that ends a long hold ("Relax").
+export function spoken(ex, index, rep) {
+  if (index === 0) return rep === ex.reps ? `${rep}. Last one.` : String(rep);
+  const held = ex.beats[index - 1];
+  return held.say === 'Hold' && held.s >= 5 ? `${ex.beats[index].say}.` : null;
+}
+
 export const workSeconds = (ex) => (ex.mode === 'hold' ? ex.hold : ex.reps * repLength(ex));
 
 // Flattens a list of exercises into timed steps.
