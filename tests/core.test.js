@@ -234,3 +234,12 @@ test('holds of two seconds or more get a countdown', () => {
   assert.equal(core.longHold(EXERCISES.plank), null);
   for (const [id, ex] of Object.entries(EXERCISES)) assert.ok(ex.beats.filter((b) => b.say === 'Hold' && b.s >= 2).length <= 1, id);
 });
+
+test('the ticks follow the countdown of the hold', () => {
+  for (const [id, ex] of Object.entries(EXERCISES)) {
+    const hold = core.longHold(ex);
+    if (!hold) continue;
+    const start = ex.beats.slice(0, ex.beats.indexOf(hold)).reduce((sum, b) => sum + b.s, 0);
+    for (let k = 1; k < hold.s; k++) assert.equal(core.tickOf(ex, start + k) - core.tickOf(ex, start + k - 0.01), 1, id);
+  }
+});

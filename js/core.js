@@ -87,6 +87,12 @@ export function pickVoice(voices) {
 // The hold worth a countdown in each rep, if any. Shorter ones are over before you can read a number.
 export const longHold = (ex) => (ex.mode === 'reps' ? ex.beats.find((b) => b.say === 'Hold' && b.s >= 2) ?? null : null);
 
+// Which second of the rep it is, lined up with the countdown of its hold, so the tick and the number change together.
+export function tickOf(ex, at) {
+  const hold = longHold(ex), start = hold ? ex.beats.slice(0, ex.beats.indexOf(hold)).reduce((sum, b) => sum + b.s, 0) : 0;
+  return Math.floor(at - (start % 1) + 1e-6);
+}
+
 // What the voice says when a part of a rep starts: the count, then only the word that ends a long hold ("Relax").
 export function spoken(ex, index, rep) {
   if (index === 0) return rep === ex.reps ? `${rep}. Last one.` : String(rep);

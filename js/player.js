@@ -1,5 +1,5 @@
 // The guided session: shows the movement, counts reps or seconds, and moves on by itself.
-import { buildSteps, dose, longHold, pickVoice, spoken, totalSeconds } from './core.js';
+import { buildSteps, dose, longHold, pickVoice, spoken, tickOf, totalSeconds } from './core.js';
 import { drawFigure, figureSvg, poseAt, repLength, viewBox } from './figure.js';
 import { CHEER } from './data.js';
 
@@ -34,10 +34,12 @@ function fanfare() {
 export function play({ list, side, options, logged, praise, onOption, onDone, onClose }) {
   const steps = buildSteps(list, side), total = totalSeconds(steps);
   const opt = { voice: options.voice, sound: options.sound };
-  let i = 0, t = 0, paused = false, over = null, before = 0, raf = 0, last = 0, rep = -1, part = -1, second = -1, lock = null, closed = false;
+  let i = 0, t = 0, paused = false, over = null, before = 0, raf = 0, last = 0, rep = -1, part = -1, second = -1, tick = null, lock = null, closed = false;
 
   try { audio ??= new AudioContext(); audio.resume(); } catch { audio = null; }
   const tone = (...a) => opt.sound && beep(...a);
+  // A passing second: the same sound as a new rep, much shorter and softer.
+  const soft = () => tone(660, 0.05, 0, 0.07);
   const buzz = (p) => opt.sound && navigator.vibrate?.(p);
   const say = (text, cut = true) => {
     const voice = englishVoice();
@@ -69,7 +71,7 @@ export function play({ list, side, options, logged, praise, onOption, onDone, on
   }
 
   function enter(n, quiet = false) {
-    i = n; t = 0; rep = -1; part = -1; second = -1;
+    i = n; t = 0; rep = -1; part = -1; second = -1; tick = null;
     const s = steps[i], ex = s.ex;
     before = totalSeconds(steps.slice(0, i));
     el.where.textContent = `Exercise ${s.e + 1} of ${list.length}`;
@@ -118,15 +120,18 @@ export function play({ list, side, options, logged, praise, onOption, onDone, on
       put(el.beat, now.beat.say);
       const hold = longHold(ex);
       if (hold) showHold(hold, now.beat === hold ? now.left : null);
+      const sec = tickOf(ex, t - (r - 1) * repLength(ex));
+      let loud = tick === null;
       if (r !== rep || now.index !== part) {
         const first = r !== rep, text = spoken(ex, now.index, r);
         rep = r; part = now.index;
-        if (text && opt.voice && englishVoice() !== null) say(text); else if (text) tone(first ? 660 : 495);
+        if (text && opt.voice && englishVoice() !== null) say(text); else if (text) { tone(first ? 660 : 495); loud = true; }
       }
+      if (sec !== tick) { tick = sec; if (!loud) soft(); }
     } else {
       put(el.count, left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : String(left));
       if (s.type === 'work' && left === Math.round(s.s / 2) && second !== left && s.s >= 20) say('Halfway.');
-      if (left <= 3 && left !== second && !paused) tone(740);
+      if (left !== second && !paused) { if (left <= 3) tone(740); else if (s.type === 'work' && second !== -1) soft(); }
       second = left;
     }
   }
